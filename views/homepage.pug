@@ -1,0 +1,33 @@
+doctype html
+html(lang='en')
+  head
+    meta(charset='utf-8')
+    meta(name='viewport' content='width=device-width, initial-scale=1')
+    title= title
+    link(rel='stylesheet' href='/css/style.css')
+
+  body
+    main.albums
+      header
+        h1= title
+        a(href='/update-cobj') Add to this table
+
+      if error
+        p(role='alert')= error
+        a(href='/') Try again
+      else
+        table(aria-label='Vinyl albums')
+          thead
+            tr
+              th(scope='col') Name
+              th(scope='col') Artist
+              th(scope='col') Release year
+          tbody
+            each record in data
+              tr
+                th(scope='row')= record.properties.name || 'Untitled'
+                td= record.properties.artist || '—'
+                td= record.properties.release_year || '—'
+            else
+              tr
+                td(colspan='3') No albums yet. Add your first record using the link above.

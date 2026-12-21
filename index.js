@@ -7,20 +7,78 @@ app.use(express.static(__dirname + '/public'));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
+require('dotenv').config();
+
 // * Please DO NOT INCLUDE the private app access token in your repo. Don't do this practicum in your normal account.
-const PRIVATE_APP_ACCESS = '';
+const PRIVATE_APP_ACCESS = process.env.HUBSPOT_ACCESS_TOKEN;
+const OBJECT_TYPE_ID = process.env.HUBSPOT_OBJECT_TYPE_ID;
 
-// TODO: ROUTE 1 - Create a new app.get route for the homepage to call your custom object data. Pass this data along to the front-end and create a new pug template in the views folder.
+const apiUrl = `https://api.hubapi.com/crm/v3/objects/${OBJECT_TYPE_ID}`;
 
-// * Code for Route 1 goes here
+const headers = {
+    Authorization: `Bearer ${PRIVATE_APP_ACCESS}`,
+    'Content-Type': 'application/json'
+};
 
-// TODO: ROUTE 2 - Create a new app.get route for the form to create or update new custom object data. Send this data along in the next route.
+app.get('/update-cobj', (req, res) => {
+    res.render('updates', {
+        title: 'Update Custom Object Form | Integrating With HubSpot I Practicum'
+    });
+});
 
-// * Code for Route 2 goes here
+// Fetch every page of vinyl albums, requesting the three fields shown in the table.
+app.get('/', async (req, res) => {
+    const title = 'Vinyl albums';
+    const data = [];
+    let after;
 
-// TODO: ROUTE 3 - Create a new app.post route for the custom objects form to create or update your custom object data. Once executed, redirect the user to the homepage.
+    try {
+        do {
+            const response = await axios.get(apiUrl, {
+                headers,
+                params: { properties: 'name,artist,release_year', limit: 100, after },
+                timeout: 10000
+            });
+            data.push(...response.data.results);
+            after = response.data.paging?.next?.after;
+        } while (after != null);
 
-// * Code for Route 3 goes here
+        res.render('homepage', { title, data });
+    } catch (error) {
+        console.error('HubSpot album lookup failed:', error.response?.status || error.code);
+        res.status(502).render('homepage', {
+            title,
+            data: [],
+            error: 'Could not load albums from HubSpot. Check your connection and try again.'
+        });
+    }
+});
+
+// Create a vinyl album using the three fields from updates.pug.
+app.post('/update-cobj', async (req, res) => {
+    const { name, artist, release_year } = req.body;
+
+    if (typeof name !== 'string' || !name.trim() ||
+        typeof artist !== 'string' || !artist.trim() ||
+        typeof release_year !== 'string' || !/^[1-9]\d{3}$/.test(release_year)) {
+        return res.status(400).send('Enter an album name, artist and four-digit release year.');
+    }
+
+    const properties = {
+        name: name.trim(),
+        artist: artist.trim(),
+        release_year
+    };
+
+    try {
+        await axios.post(apiUrl, { properties }, { headers, timeout: 10000 });
+        res.redirect(303, '/');
+    } catch (error) {
+        // Log only the status because the full Axios error can contain the token.
+        console.error('HubSpot album creation failed:', error.response?.status || error.code);
+        res.status(502).send('Could not confirm the save. Check the album list in HubSpot before trying again.');
+    }
+});
 
 /** 
 * * This is sample code to give you a reference for how you should structure your calls. 
@@ -68,4 +126,4 @@ app.post('/update', async (req, res) => {
 
 
 // * Localhost
-app.listen(3000, () => console.log('Listening on http://localhost:3000'));
+app.listen(3002, () => console.log('Listening on http://localhost:3002'));
