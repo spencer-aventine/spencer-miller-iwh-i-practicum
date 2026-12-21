@@ -26,13 +26,33 @@ app.get('/update-cobj', (req, res) => {
     });
 });
 
-// TODO: ROUTE 1 - Create a new app.get route for the homepage to call your custom object data. Pass this data along to the front-end and create a new pug template in the views folder.
+// Fetch every page of vinyl albums, requesting the three fields shown in the table.
+app.get('/', async (req, res) => {
+    const title = 'Vinyl albums';
+    const data = [];
+    let after;
 
-// * Code for Route 1 goes here
+    try {
+        do {
+            const response = await axios.get(apiUrl, {
+                headers,
+                params: { properties: 'name,artist,release_year', limit: 100, after },
+                timeout: 10000
+            });
+            data.push(...response.data.results);
+            after = response.data.paging?.next?.after;
+        } while (after != null);
 
-// TODO: ROUTE 2 - Create a new app.get route for the form to create or update new custom object data. Send this data along in the next route.
-
-// * Code for Route 2 goes here
+        res.render('homepage', { title, data });
+    } catch (error) {
+        console.error('HubSpot album lookup failed:', error.response?.status || error.code);
+        res.status(502).render('homepage', {
+            title,
+            data: [],
+            error: 'Could not load albums from HubSpot. Check your connection and try again.'
+        });
+    }
+});
 
 // Create a vinyl album using the three fields from updates.pug.
 app.post('/update-cobj', async (req, res) => {
