@@ -34,9 +34,31 @@ app.get('/update-cobj', (req, res) => {
 
 // * Code for Route 2 goes here
 
-// TODO: ROUTE 3 - Create a new app.post route for the custom objects form to create or update your custom object data. Once executed, redirect the user to the homepage.
+// Create a vinyl album using the three fields from updates.pug.
+app.post('/update-cobj', async (req, res) => {
+    const { name, artist, release_year } = req.body;
 
-// * Code for Route 3 goes here
+    if (typeof name !== 'string' || !name.trim() ||
+        typeof artist !== 'string' || !artist.trim() ||
+        typeof release_year !== 'string' || !/^[1-9]\d{3}$/.test(release_year)) {
+        return res.status(400).send('Enter an album name, artist and four-digit release year.');
+    }
+
+    const properties = {
+        name: name.trim(),
+        artist: artist.trim(),
+        release_year
+    };
+
+    try {
+        await axios.post(apiUrl, { properties }, { headers, timeout: 10000 });
+        res.redirect(303, '/');
+    } catch (error) {
+        // Log only the status because the full Axios error can contain the token.
+        console.error('HubSpot album creation failed:', error.response?.status || error.code);
+        res.status(502).send('Could not confirm the save. Check the album list in HubSpot before trying again.');
+    }
+});
 
 /** 
 * * This is sample code to give you a reference for how you should structure your calls. 
