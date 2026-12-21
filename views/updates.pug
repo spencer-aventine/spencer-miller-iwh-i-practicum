@@ -1,0 +1,24 @@
+doctype html
+html(lang='en')
+  head
+    meta(charset='utf-8')
+    meta(name='viewport' content='width=device-width, initial-scale=1')
+    title= title || 'Update Custom Object Form | Integrating With HubSpot I Practicum'
+    link(rel='stylesheet' href='/css/style.css')
+
+  body
+    main.form-wrapper
+      a(href='/') Return to the homepage
+      h1 Add a vinyl album
+
+      form(action='/update-cobj' method='POST')
+        label(for='name') Name
+        input#name(type='text' name='name' placeholder='Album title' required)
+
+        label(for='artist') Artist
+        input#artist(type='text' name='artist' placeholder='Artist or band' required)
+
+        label(for='release_year') Release year
+        input#release_year(type='number' name='release_year' min='1000' max='9999' placeholder='YYYY' required)
+
+        input(type='submit' value='Save record')
